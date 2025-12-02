@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>德語填空遊戲 - Girls und Panzer 擴充版 (圖片最終版)</title>
+    <link rel="stylesheet" href="style_fill.css">
+    
+    <style>
+        /* 圖片顯示的必要樣式 */
+        #question-box img {
+            max-width: 100%;
+            height: auto;
+            max-height: 200px; /* 限制圖片高度，避免佔用太多空間 */
+            border-radius: 6px;
+            margin-top: 15px;
+            object-fit: contain; /* 確保圖片完整顯示 */
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>德語入門詞彙填空 (少女與戰車擴充)</h1>
+        
+        <div id="question-box">
+            <p id="chinese-sentence">請點擊「開始」按鈕。</p>
+            <img id="question-image" src="" alt="圖片提示" style="display:none;">
+            <div id="target-word" data-correct-word=""></div>
+        </div>
+
+        <div id="options-area">
+            <button id="start-button">開始遊戲</button>
+        </div>
+
+        <p id="feedback-message"></p>
+        <p>目前得分: <span id="score">0</span> / 26</p> 
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- 圖片常數定義 (方便管理) ---
+            const MIHO_IMAGE = "https://m.media-amazon.com/images/S/pv-target-images/f285b19f4c1e35b0a6a830ae98b10a6faf8559adce79c99e9b66c5ae8417dc1c.jpg";
+            const TIGER_IMAGE = "https://live.staticflickr.com/65535/53620039763_5e5d4feeeb_z.jpg";
+            const FREUND_IMAGE = "https://images.mubicdn.net/images/film/258979/cache-519180-1745496861/image-w1280.jpg?size=800x";
+            
+            const sentences = [
+                // --- 5 題基礎入門詞彙 (使用美穗圖) ---
+                { chinese: "她有一隻可愛的 [  ]。", placeholder: "狗", correctGerman: "Hund", options: ["Hund", "Katze", "Auto"], imageURL: MIHO_IMAGE },
+                { chinese: "早安，[  ] Morgen！", placeholder: "Guten", correctGerman: "Guten", options: ["Tschüss", "Guten", "Bitte"], imageURL: MIHO_IMAGE },
+                { chinese: "謝謝！[  ]！", placeholder: "Danke", correctGerman: "Danke", options: ["Nein", "Ja", "Danke"], imageURL: MIHO_IMAGE },
+                { chinese: "我的 [  ] 是 Peter。", placeholder: "名字", correctGerman: "Name", options: ["Name", "Essen", "Geld"], imageURL: MIHO_IMAGE },
+                { chinese: "這是我的 [  ]。 (房子)", placeholder: "Haus", correctGerman: "Haus", options: ["Tisch", "Haus", "Buch"], imageURL: MIHO_IMAGE },
+                
+                // --- 1 題「朋友」題 (使用海報圖) ---
+                { 
+                    chinese: "我的 [  ] 是最好的。(朋友)", 
+                    placeholder: "朋友", 
+                    correctGerman: "Freund", 
+                    options: ["Freund", "Feind", "Lehrer"], 
+                    imageURL: FREUND_IMAGE 
+                },
+                
+                // --- 20 題 GIRLS UND PANZER 擴充詞彙 (大多使用美穗圖，Tiger 題使用戰車圖) ---
+                { chinese: "這場比賽稱為戰車 [  ] (坦克道)。", placeholder: "道", correctGerman: "Sensha-dō", options: ["Krieg", "Sensha-dō", "Luftwaffe"], imageURL: MIHO_IMAGE },
+                { 
+                    chinese: "虎式戰車的德語是 [  ]。 (老虎)", 
+                    placeholder: "老虎", 
+                    correctGerman: "Tiger", 
+                    options: ["Panther", "Tiger", "Löwe"], 
+                    imageURL: TIGER_IMAGE // 虎式戰車圖片
+                },
+                { chinese: "戰車砲塔是 [  ]。 (塔)", placeholder: "塔", correctGerman: "Turm", options: ["Motor", "Turm", "Rad"], imageURL: MIHO_IMAGE },
+                { chinese: "隊伍的德語是 [  ]。", placeholder: "隊伍", correctGerman: "Team", options: ["Team", "Schule", "Fahrer"], imageURL: MIHO_IMAGE },
+                { chinese: "米卡所說的「前進」是 [  ]！", placeholder: "前進", correctGerman: "Vorwärts", options: ["Halt", "Rückwärts", "Vorwärts"], imageURL: MIHO_IMAGE },
+                { chinese: "西住姐妹的名字是 [  ] 和 [  ]。", placeholder: "美穗/真穗", correctGerman: "Miho", options: ["Erika", "Miho", "Maho"], imageURL: MIHO_IMAGE },
+                { chinese: "喀秋莎戰車隊的口號是 [  ]！ (勝利)", placeholder: "勝利", correctGerman: "Sieg", options: ["Kämpfen", "Sieg", "Glück"], imageURL: MIHO_IMAGE },
+                { chinese: "德語的戰車是 [  ]！ (裝甲)", placeholder: "裝甲", correctGerman: "Panzer", options: ["Flugzeug", "Panzer", "Boot"], imageURL: MIHO_IMAGE },
+                { chinese: "黑森峰女子學園的指揮官是 [  ]。", placeholder: "真穗", correctGerman: "Maho", options: ["Saori", "Maho", "Yukari"], imageURL: MIHO_IMAGE },
+                { chinese: "大洗的口頭禪 [  ]！ (加油/全速前進)", placeholder: "全速前進", correctGerman: "Gefecht", options: ["Gefecht", "Frühling", "Sommer"], imageURL: MIHO_IMAGE },
+                { chinese: "「裝彈！」的德語是 [  ]！", placeholder: "裝彈", correctGerman: "Laden", options: ["Feuer", "Zielen", "Laden"], imageURL: MIHO_IMAGE },
+                { chinese: "「開火！」的德語是 [  ]！", placeholder: "開火", correctGerman: "Feuer", options: ["Feuer", "Warten", "Hören"], imageURL: MIHO_IMAGE },
+                { chinese: "「指揮官」的德語是 [  ]。", placeholder: "指揮官", correctGerman: "Kommandant", options: ["Sanitäter", "Kommandant", "Koch"], imageURL: MIHO_IMAGE },
+                { chinese: "四號戰車 (Panzer IV) 是 [  ] 四號。", placeholder: "四號", correctGerman: "Vier", options: ["Eins", "Drei", "Vier"], imageURL: MIHO_IMAGE },
+                { chinese: "德語的「是」是 [  ]，動畫中常在通訊時使用。", placeholder: "是", correctGerman: "Ja", options: ["Nein", "Doch", "Ja"], imageURL: MIHO_IMAGE },
+                { chinese: "「停止！」的德語是 [  ]！", placeholder: "停止", correctGerman: "Halt", options: ["Halt", "Los", "Schnell"], imageURL: MIHO_IMAGE },
+                { chinese: "隊伍裡的通訊員是 [  ]。", placeholder: "沙織", correctGerman: "Saori", options: ["Mako", "Hana", "Saori"], imageURL: MIHO_IMAGE },
+                { chinese: "「好的/明白了」的德語是 [  ]。 (清楚)", placeholder: "清楚", correctGerman: "Klar", options: ["Klar", "Dunkel", "Leise"], imageURL: MIHO_IMAGE },
+                { chinese: "黑森峰校隊的名字 [  ] 繪里香。", placeholder: "逸見", correctGerman: "Erika", options: ["Yukari", "Erika", "Miho"], imageURL: MIHO_IMAGE },
+                { chinese: "學園艦的德語可能是 [  ]！ (戰艦)", placeholder: "戰艦", correctGerman: "Kriegsschiff", options: ["Kriegsschiff", "U-Boot", "Dorf"], imageURL: MIHO_IMAGE }
+            ];
+
+            let currentSentenceIndex = 0;
+            let score = 0;
+            let gameStarted = false;
+
+            // 取得 HTML 元素
+            const chineseSentenceElement = document.getElementById('chinese-sentence');
+            const targetWordElement = document.getElementById('target-word');
+            const optionsArea = document.getElementById('options-area');
+            const feedbackMessage = document.getElementById('feedback-message');
+            const scoreElement = document.getElementById('score'); 
+            const scoreContainer = scoreElement.parentNode; 
+            const startButton = document.getElementById('start-button');
+            const questionImage = document.getElementById('question-image'); 
+
+            // --- 輔助函數 ---
+            function shuffleArray(array) {
+                for (let i = array.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [array[i], array[j]] = [array[j], array[i]];
+                }
+            }
+
+            // 顯示當前問題
+            function displayCurrentQuestion() {
+                if (currentSentenceIndex >= sentences.length) {
+                    endGame();
+                    return;
+                }
+
+                const currentItem = sentences[currentSentenceIndex];
+                
+                // 1. 顯示圖片
+                questionImage.src = currentItem.imageURL;
+                questionImage.alt = currentItem.placeholder;
+                questionImage.style.display = 'block'; 
+                
+                // 2. 顯示中文句子 (修正處理不同空格)
+                chineseSentenceElement.textContent = currentItem.chinese.replace(/\[\s*\]/g, currentItem.placeholder);
+                
+                // 3. 設定填空目標區塊
+                targetWordElement.textContent = '...'; 
+                targetWordElement.dataset.correctWord = currentItem.correctGerman; 
+                targetWordElement.className = ''; 
+                
+                feedbackMessage.textContent = ''; 
+                optionsArea.innerHTML = ''; 
+                
+                // 更新得分顯示
+                scoreContainer.textContent = `目前得分: ${score} / ${sentences.length}`;
+
+                // 4. 顯示選項按鈕
+                const options = currentItem.options;
+                options.forEach(option => {
+                    const button = document.createElement('button');
+                    button.textContent = option;
+                    button.addEventListener('click', () => checkAnswer(button, option, currentItem.correctGerman));
+                    optionsArea.appendChild(button);
+                });
+            }
+
+            // 檢查答案
+            function checkAnswer(clickedButton, selectedWord, correctWord) {
+                if (!gameStarted) return;
+
+                Array.from(optionsArea.children).forEach(button => button.disabled = true);
+                targetWordElement.textContent = selectedWord; 
+
+                if (selectedWord === correctWord) {
+                    score++;
+                    feedbackMessage.textContent = '✅ 正確！ ' + correctWord;
+                    feedbackMessage.className = 'correct';
+                    targetWordElement.className = 'correct';
+                    clickedButton.style.backgroundColor = '#4CAF50';
+                } else {
+                    feedbackMessage.textContent = `❌ 錯誤。正確答案是: ${correctWord}`;
+                    feedbackMessage.className = 'incorrect';
+                    targetWordElement.className = 'incorrect';
+                    clickedButton.style.backgroundColor = '#F44336';
+                }
+
+                scoreContainer.textContent = `目前得分: ${score} / ${sentences.length}`;
+
+                currentSentenceIndex++;
+                setTimeout(displayCurrentQuestion, 2000);
+            }
+
+            // 開始遊戲
+            function startGame() {
+                gameStarted = true;
+                currentSentenceIndex = 0;
+                score = 0;
+                scoreContainer.textContent = `目前得分: 0 / ${sentences.length}`;
+                
+                shuffleArray(sentences); 
+                displayCurrentQuestion();
+            }
+
+            // 結束遊戲
+            function endGame() {
+                gameStarted = false;
+                chineseSentenceElement.textContent = "所有題目完成！";
+                targetWordElement.textContent = "遊戲結束";
+                targetWordElement.className = '';
+                feedbackMessage.textContent = `🎉 遊戲完成！您總共答對 ${score} 題 (總共 ${sentences.length} 題)。`;
+                feedbackMessage.className = 'correct';
+                optionsArea.innerHTML = '';
+                
+                questionImage.style.display = 'none'; // 隱藏圖片
+
+                const restartButton = document.createElement('button');
+                restartButton.id = 'start-button';
+                restartButton.textContent = '重新開始';
+                restartButton.addEventListener('click', startGame);
+                optionsArea.appendChild(restartButton);
+            }
+
+            // *** 初始化區塊 ***
+            startButton.addEventListener('click', startGame);
+            
+            // 初始顯示
+            chineseSentenceElement.textContent = "點擊「開始遊戲」按鈕開始填空！";
+            targetWordElement.textContent = '德語單字';
+            questionImage.style.display = 'none'; 
+            scoreContainer.textContent = `目前得分: 0 / ${sentences.length}`;
+        });
+    </script>
+</body>
+</html>
